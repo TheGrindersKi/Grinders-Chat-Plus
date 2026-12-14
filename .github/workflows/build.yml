@@ -1,0 +1,125 @@
+# Automatically build the project and run any configured tests for every push
+# and submitted pull request. This can help catch issues that only occur on
+# certain platforms or Java versions, and provides a first line of defence
+# against bad commits.
+
+name: build
+on:
+  pull_request:
+  push:
+    branches-ignore: ['probe/**', 'downloads', 'ci-screenshots']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Bauen und Ingame-Test im selben Job: die Abhaengigkeiten werden nur einmal geladen
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: setup gradle (cache)
+        uses: gradle/actions/setup-gradle@v6
+      - name: abhaengigkeiten laden (wiederholt bei 429 von Maven Central)
+        run: |
+          chmod +x ./gradlew
+          for i in 1 2 3 4 5 6; do ./gradlew help -q && exit 0; echo "Versuch $i fehlgeschlagen, warte"; sleep $((i*40)); done; exit 1
+      - name: build
+        run: |
+          ./gradlew build --stacktrace
+      - name: capture build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: Artifacts
+          path: build/libs/
+      - name: install virtual display
+        run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
+      - name: run client gametest
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --stacktrace
+      - name: publish screenshots to branch ci-screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p /tmp/shots
+          find . -path '*screenshots*' -not -path './docs/*' -name '*.png' -exec cp {} /tmp/shots/ \; || true
+          find . -path '*clientGameTest*' -name 'latest.log' -exec cp {} /tmp/shots/latest.log \; || true
+          find . -path '*clientGameTest*' -path '*grinderschat/protokoll*' -name '*.log' -exec cp {} /tmp/shots/protokoll.log \; || true
+          ls -la /tmp/shots
+          cd /tmp/shots
+          git init -q -b ci-screenshots
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Screenshots ${GITHUB_SHA}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-screenshots
+
+  downloads:
+    # Nach jedem gruenen Push auf main: gepruefte Jar direkt herunterladbar auf dem Branch "downloads"
+    # (Link: https://github.com/<repo>/raw/downloads/grinders-chat-plus-<version>.jar)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    needs: [build]
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Artifacts
+          path: libs
+      - name: publish jar to branch downloads
+        run: |
+          jar=$(ls libs/*.jar | grep -v -- '-sources' | head -1)
+          name=$(basename "$jar")
+          url="https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
+          if git clone -q --depth 1 -b downloads "$url" dl 2>/dev/null; then
+            cd dl
+          else
+            mkdir dl && cd dl && git init -q -b downloads
+          fi
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          cp "../$jar" "$name"
+          cp "../$jar" grinders-chat-plus-latest.jar
+          {
+            echo "# Downloads"
+            echo
+            echo "Neueste Version: [grinders-chat-plus-latest.jar](grinders-chat-plus-latest.jar) (gerade: $name)"
+            echo
+            echo "Alle Versionen:"
+            echo
+            ls grinders-chat-plus-[0-9]*.jar | sort -V -r | sed 's/.*/- [&](&)/'
+          } > README.md
+          git add -A
+          git commit -q -m "$name (${GITHUB_SHA})" || exit 0
+          git push -q "$url" downloads
+
+  release:
+    # Bei einem Versions-Tag (z. B. v0.1.0) wird die geprüfte Jar als GitHub-Release veröffentlicht
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    needs: [build]
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Artifacts
+          path: libs
+      - name: create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la libs
+          jar=$(ls libs/*.jar | grep -v -- '-sources' | head -1)
+          # Release schon von Hand angelegt (z. B. auf GitHub): Jar nur anhaengen
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" "$jar" --clobber --repo "${GITHUB_REPOSITORY}"
+            exit 0
+          fi
+          gh release create "${GITHUB_REF_NAME}" "$jar" --repo "${GITHUB_REPOSITORY}" \
+            --title "Grinders Chat Plus ${GITHUB_REF_NAME}" \
+            --notes "Für Minecraft 26.3 mit Fabric Loader 0.20.1 und Fabric API 0.169.0+26.3. Die Jar in den mods-Ordner legen."

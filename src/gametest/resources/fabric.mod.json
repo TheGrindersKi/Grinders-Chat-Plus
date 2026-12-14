@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "grinderschat-gametest",
+	"version": "1.0.0",
+	"name": "Grinders Chat Plus Gametest",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"io.github.thegrinderski.chatplus.gametest.ChatPlusClientGameTest"
+		]
+	},
+	"depends": {
+		"grinderschat": "*"
+	}
+}
