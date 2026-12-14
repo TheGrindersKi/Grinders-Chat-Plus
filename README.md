@@ -13,7 +13,7 @@ Client-Mod für Minecraft **26.3** (Fabric): ein besserer Chat mit vielen Einste
 
 | Was | Wie |
 |---|---|
-| Einstellungen öffnen | Taste **O**, `/chatplus` oder das Zahnrad ⚙ oben rechts im offenen Chat |
+| Einstellungen öffnen | Taste **U**, `/chatplus` oder das Zahnrad ⚙ oben rechts im offenen Chat |
 | Filter „Nur Spieler“ | Taste **I**, Knopf „Zeigen: Alle / Spieler“ im offenen Chat oder `/chatplus filter an\|aus` |
 | Protokoll zum Testen | `/chatplus protokoll an\|aus` |
 | Gespeicherten Verlauf dieses Servers löschen | `/chatplus verlauf leeren` |

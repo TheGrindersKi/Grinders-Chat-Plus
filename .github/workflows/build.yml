@@ -30,6 +30,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
+      - name: abhaengigkeiten laden (wiederholt bei 429 von Maven Central)
+        run: |
+          chmod +x ./gradlew
+          for i in 1 2 3 4 5; do ./gradlew help -q && exit 0; echo "Versuch $i fehlgeschlagen, warte"; sleep $((i*30)); done; exit 1
       - name: build
         run: ./gradlew build --stacktrace
       - name: capture build artifacts
@@ -48,6 +52,10 @@ jobs:
           java-version: '25'
           distribution: 'microsoft'
       - uses: gradle/actions/setup-gradle@v6
+      - name: abhaengigkeiten laden (wiederholt bei 429 von Maven Central)
+        run: |
+          chmod +x ./gradlew
+          for i in 1 2 3 4 5; do ./gradlew help -q && exit 0; echo "Versuch $i fehlgeschlagen, warte"; sleep $((i*30)); done; exit 1
       - name: install virtual display
         run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
       - name: run client gametest

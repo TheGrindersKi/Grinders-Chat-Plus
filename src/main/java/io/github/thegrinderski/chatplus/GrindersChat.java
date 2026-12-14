@@ -45,7 +45,7 @@ public final class GrindersChat implements ClientModInitializer {
 		state.loadSettings();
 
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
-		menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.grinderschat.menu", InputConstants.KEY_O, category));
+		menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.grinderschat.menu", InputConstants.KEY_U, category));
 		filterKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.grinderschat.filter", InputConstants.KEY_I, category));
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {

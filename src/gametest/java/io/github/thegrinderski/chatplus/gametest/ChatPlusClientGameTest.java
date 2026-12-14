@@ -264,8 +264,8 @@ public class ChatPlusClientGameTest implements FabricClientGameTest {
 			context.getInput().pressKey(GrindersChat.menuKey());
 			context.waitTicks(5);
 			String afterKey = context.computeOnClient(ChatPlusClientGameTest::screenName);
-			GrindersChat.LOGGER.info("GAMETEST Fenster nach Taste O: {}", afterKey);
-			check(afterKey.equals("SettingsScreen"), "Taste O oeffnet nicht das Menue, sondern: " + afterKey);
+			GrindersChat.LOGGER.info("GAMETEST Fenster nach Taste U: {}", afterKey);
+			check(afterKey.equals("SettingsScreen"), "Taste U oeffnet nicht das Menue, sondern: " + afterKey);
 			context.takeScreenshot("10-menue-per-taste");
 			context.setScreen(() -> null);
 			context.waitTicks(2);
