@@ -31,7 +31,11 @@ public class ChatPlusClientGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		context.runOnClient(mc -> mc.options.guiScale().set(2));
+		context.runOnClient(mc -> {
+			mc.options.guiScale().set(2);
+			// das Testfenster hat keinen Fokus: sonst oeffnet sich staendig das Pausemenue
+			mc.options.pauseOnLostFocus = false;
+		});
 		context.runOnClient(mc -> {
 			mc.options.languageCode = "de_de";
 			mc.getLanguageManager().setSelected("de_de");
@@ -144,7 +148,8 @@ public class ChatPlusClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("03-chat-ganz-oben");
 			context.setScreen(() -> null);
 
-			// 5) Einstellungsmenue: alle Reiter
+			// 5) Einstellungsmenue: alle Reiter (Maus aus dem Bild, damit keine Tooltips stoeren)
+			context.getInput().setCursorPos(2, 2);
 			for (SettingsScreen.Tab t : SettingsScreen.Tab.values()) {
 				SettingsScreen.openTab(t);
 				context.setScreen(() -> new SettingsScreen(null));
@@ -248,6 +253,7 @@ public class ChatPlusClientGameTest implements FabricClientGameTest {
 			context.setScreen(() -> null);
 
 			// 8) Taste und Befehle
+			context.waitFor(mc -> mc.gui.screen() == null, 40);
 			context.getInput().pressKey(GrindersChat.menuKey());
 			context.waitFor(mc -> mc.gui.screen() instanceof SettingsScreen, 40);
 			context.setScreen(() -> null);
