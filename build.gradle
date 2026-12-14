@@ -6,6 +6,10 @@ base {
 	archivesName = 'grinders-chat-plus'
 }
 
+loom {
+	accessWidenerPath = file("src/main/resources/grinderschat.classtweaker")
+}
+
 repositories {
 	mavenCentral()
 }

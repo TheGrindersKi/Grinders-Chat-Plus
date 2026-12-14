@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "grinderschat",
+	"version": "${version}",
+	"name": "Grinders Chat Plus",
+	"description": "Besserer Chat: viele Einstellungen fuer Aussehen und Groesse, unendlicher Verlauf (auch gespeichert), Uhrzeit und ein Filter nur fuer Spielernachrichten. Rein client-seitig.",
+	"authors": [
+		"TheGrindersKi"
+	],
+	"contact": {
+		"sources": "https://github.com/TheGrindersKi/Grinders-Chat-Plus"
+	},
+	"license": "All-Rights-Reserved",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"io.github.thegrinderski.chatplus.GrindersChat"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"accessWidener": "grinderschat.classtweaker",
+	"mixins": [
+		"grinderschat.mixins.json"
+	]
+}

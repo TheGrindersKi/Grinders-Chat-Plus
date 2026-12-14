@@ -1,0 +1,3 @@
+classTweaker v1 official
+# Ausblend-Berechnung des Chats austauschen (Einstellung "Ausblendzeit")
+accessible class net/minecraft/client/gui/components/ChatComponent$AlphaCalculator
