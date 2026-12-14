@@ -24,7 +24,8 @@ jobs:
           jar=$(find ~/.gradle .gradle -name '*minecraft*sources*.jar' 2>/dev/null | head -1); jar=$(realpath "$jar")
           echo "SOURCES: $jar"
           mkdir -p /tmp/src && (cd /tmp/src && unzip -q -o "$jar")
-          fapi=$(find ~/.gradle -name 'fabric-message-api-v1*sources*.jar' 2>/dev/null | head -1)
+          fapi=$(find ~/.gradle .gradle -name 'fabric-message-api-v1*sources*.jar' 2>/dev/null | head -1 || true)
+          echo "FAPI: $fapi"; find ~/.gradle .gradle -name 'fabric-*message*' 2>/dev/null | head -5 || true
           if [ -n "$fapi" ]; then mkdir -p /tmp/fapi && (cd /tmp/fapi && unzip -q -o "$fapi"); fi
           while read -r kind arg; do
             [ -z "$kind" ] && continue
@@ -34,6 +35,10 @@ jobs:
             elif [ "$kind" = "grep" ]; then
               echo "=================== GREP $arg"; (cd /tmp/src && grep -rnE "$arg" . | head -300)
             elif [ "$kind" = "ls" ]; then
-              echo "=================== LS $arg"; ls /tmp/src/$arg /tmp/fapi/$arg 2>/dev/null
+              echo "=================== LS $arg"; ls /tmp/src/$arg /tmp/fapi/$arg 2>/dev/null || true
+            elif [ "$kind" = "sig" ]; then
+              echo "=================== SIG $arg"
+              f="/tmp/src/$arg"; [ -f "$f" ] || f="/tmp/fapi/$arg"
+              if [ -f "$f" ]; then grep -nE '^\s*(public|protected|static|default|record|enum|interface|class|abstract|final)[^=;]*(\(|\{|;)' "$f" | grep -v '^\s*import' | head -250 || true; else echo "(nicht gefunden)"; fi
             fi
           done < .github/probe.txt
