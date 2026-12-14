@@ -253,18 +253,32 @@ public class ChatPlusClientGameTest implements FabricClientGameTest {
 			context.setScreen(() -> null);
 
 			// 8) Taste und Befehle
-			context.waitFor(mc -> mc.gui.screen() == null, 40);
-			context.getInput().pressKey(GrindersChat.menuKey());
-			context.waitFor(mc -> mc.gui.screen() instanceof SettingsScreen, 40);
-			context.setScreen(() -> null);
-			context.getInput().pressKey(GrindersChat.filterKey());
+			context.waitTicks(5);
+			GrindersChat.LOGGER.info("GAMETEST Fenster vor Tastendruck: {}", context.computeOnClient(ChatPlusClientGameTest::screenName));
+			context.runOnClient(mc -> {
+				if (mc.gui.screen() != null) {
+					mc.gui.setScreen(null);
+				}
+			});
 			context.waitTicks(2);
+			context.getInput().pressKey(GrindersChat.menuKey());
+			context.waitTicks(5);
+			String afterKey = context.computeOnClient(ChatPlusClientGameTest::screenName);
+			GrindersChat.LOGGER.info("GAMETEST Fenster nach Taste O: {}", afterKey);
+			check(afterKey.equals("SettingsScreen"), "Taste O oeffnet nicht das Menue, sondern: " + afterKey);
+			context.takeScreenshot("10-menue-per-taste");
+			context.setScreen(() -> null);
+			context.waitTicks(2);
+			context.getInput().pressKey(GrindersChat.filterKey());
+			context.waitTicks(3);
 			check(context.computeOnClient(mc -> ChatState.get().settings().onlyPlayers), "Filter-Taste wirkt nicht");
 			context.runOnClient(mc -> mc.player.connection.sendCommand("chatplus filter aus"));
 			context.waitTicks(2);
 			check(!context.computeOnClient(mc -> ChatState.get().settings().onlyPlayers), "/chatplus filter aus wirkt nicht");
 			context.runOnClient(mc -> mc.player.connection.sendCommand("chatplus"));
-			context.waitFor(mc -> mc.gui.screen() instanceof SettingsScreen, 40);
+			context.waitTicks(5);
+			String afterCmd = context.computeOnClient(ChatPlusClientGameTest::screenName);
+			check(afterCmd.equals("SettingsScreen"), "/chatplus oeffnet nicht das Menue, sondern: " + afterCmd);
 			context.setScreen(() -> null);
 
 			context.runOnClient(mc -> {
@@ -297,6 +311,10 @@ public class ChatPlusClientGameTest implements FabricClientGameTest {
 			sb.append(l.parent().content().getString()).append('\n');
 		}
 		return sb.toString();
+	}
+
+	private static String screenName(Minecraft mc) {
+		return mc.gui.screen() == null ? "kein Fenster" : mc.gui.screen().getClass().getSimpleName();
 	}
 
 	private static String lineOf(String described, String needle) {
